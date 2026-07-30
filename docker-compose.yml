@@ -1,0 +1,36 @@
+name: crm-assignment
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: crm-postgres
+    environment:
+      POSTGRES_USER: crm
+      POSTGRES_PASSWORD: crm
+      POSTGRES_DB: crm
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U crm -d crm"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  crm-service:
+    build: ./crm-service
+    container_name: crm-service
+    environment:
+      DATABASE_URL: postgresql+asyncpg://crm:crm@postgres:5432/crm
+      RUN_MIGRATIONS: "true"
+      RUN_SEED: "true"
+      CORS_ORIGINS: "*"
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  pgdata:
