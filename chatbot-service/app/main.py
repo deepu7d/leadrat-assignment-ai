@@ -70,14 +70,23 @@ async def chat(payload: ChatRequest) -> ChatResponse:
 
 
 def _last_text(messages: list) -> str:
+    """Newest assistant text.
+
+    Gemini answers arrive as content blocks (`message.content` is a list of dicts),
+    so read `message.text` instead of `message.content`.
+    """
     for message in reversed(messages):
-        if isinstance(message, AIMessage) and isinstance(message.content, str) and message.content:
-            return message.content
+        if isinstance(message, AIMessage) and message.text and message.text.strip():
+            return message.text
     return "Sorry, I did not catch that. Could you say it again?"
 
 
 def _lead_id_from(messages: list) -> str | None:
-    """Digs the lead_id out of the create_lead tool result, so the UI can show it."""
+    """Digs the lead_id out of the create_lead tool result, so the UI can show it.
+
+    ToolNode JSON-encodes any non-string tool return value, so a tool that returns
+    `{"lead_id": ...}` arrives here as a JSON string.
+    """
     for message in reversed(messages):
         if isinstance(message, ToolMessage) and message.name == "create_lead":
             try:

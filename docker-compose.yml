@@ -2,7 +2,7 @@ name: crm-assignment
 
 services:
   postgres:
-    image: postgres:16-alpine
+    image: postgres:17-alpine
     container_name: crm-postgres
     environment:
       POSTGRES_USER: crm
@@ -21,6 +21,8 @@ services:
   crm-service:
     build: ./crm-service
     container_name: crm-service
+    profiles:
+      - crm-service
     environment:
       DATABASE_URL: postgresql+asyncpg://crm:crm@postgres:5432/crm
       RUN_MIGRATIONS: "true"

@@ -50,11 +50,30 @@ tour.
 
 ## 3. Setup (should take under 20 minutes)
 
-Prerequisites: Docker Desktop, Python 3.11+, Node 20+, a free Gemini API key
-from https://aistudio.google.com/apikey.
+Prerequisites: Docker Desktop, [uv](https://docs.astral.sh/uv/) (it installs
+Python 3.13 for you), Node 20+, and a free Gemini API key from
+https://aistudio.google.com/apikey.
+
+Install uv:
 
 ```bash
-docker compose up -d --build
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+```
+
+Start Postgres:
+
+```bash
+docker compose up -d postgres
+```
+
+Start the CRM service:
+
+```bash
+cd crm-service && uv sync && uv run alembic upgrade head && uv run python -m app.seed
+```
+
+```bash
+uv run uvicorn app.main:app --reload --port 8000
 ```
 
 ```bash
@@ -65,14 +84,19 @@ curl http://localhost:8000/health
 curl "http://localhost:8000/properties?type=2BHK&location=Whitefield&page_size=2"
 ```
 
+(Alternative: `docker compose --profile crm-service up -d --build` runs the CRM
+service in Docker instead, migrations and seeding included.)
+
+Start the chatbot skeleton in a second terminal:
+
 ```bash
-cd chatbot-service && python -m venv .venv && . .venv/Scripts/activate && pip install -r requirements.txt
+cd chatbot-service && uv sync
 ```
 
 Copy `chatbot-service/.env.example` to `.env`, paste your Gemini key, then:
 
 ```bash
-uvicorn app.main:app --reload --port 8001
+uv run uvicorn app.main:app --reload --port 8001
 ```
 
 ```bash
@@ -81,6 +105,11 @@ curl -s -X POST http://localhost:8001/chat -H "Content-Type: application/json" -
 
 If that returns a reply, the whole chain (React -> chatbot -> Gemini -> CRM) is
 ready for you to build on.
+
+Python dependency rules: both services are uv projects. Add packages with
+`uv add <package>`, run everything through `uv run ...`, and commit both
+`pyproject.toml` and `uv.lock`. Do not add a `requirements.txt`, do not
+hand-edit `uv.lock`.
 
 ---
 
@@ -200,7 +229,7 @@ A public Git repo (or a zip without `node_modules` / `.venv`) containing
 
 Submission checklist:
 
-- [ ] `docker compose up -d --build` then your steps work from a fresh clone
+- [ ] `docker compose up -d postgres` + `uv sync` + your steps work from a fresh clone
 - [ ] Chatbot refuses to search before it has name + phone
 - [ ] A conversation produces exactly one lead in `GET /leads`
 - [ ] A booked visit appears in `GET /site-visits` with the right broker and time
@@ -221,7 +250,7 @@ Submission checklist:
 | Code quality + docs | 10% | Sensible structure, no dead code, README someone else can follow |
 | Bonus | 10% | Any of section 7 |
 
-Fast fails: secrets committed; `pip install` / `npm install` cannot run;
+Fast fails: secrets committed; `uv sync` / `npm install` cannot run;
 chatbot invents properties instead of calling tools; leads never reach the CRM.
 
 ---
@@ -230,10 +259,16 @@ chatbot invents properties instead of calling tools; leads never reach the CRM.
 
 | Symptom | Fix |
 | --- | --- |
+| `uv: command not found` | install uv (section 3), then reopen the terminal |
+| `ModuleNotFoundError` although the package is in `pyproject.toml` | you ran bare `python`/`uvicorn`; use `uv run ...`, and `uv sync` after pulling |
 | `/chat` 500s with "GEMINI_API_KEY is not set" | copy `.env.example` to `.env` and paste your key, then restart uvicorn |
+| `/chat` 500s with `503 UNAVAILABLE` | Gemini free-tier capacity. Retry, or change `GEMINI_MODEL` in `.env` |
+| `/chat` returns "Sorry, I did not catch that" | the model replied with content blocks, not a plain string - read `AIMessage.text`, not `.content` |
+| `/chat` 500s after a tool call | `ToolNode` re-raises tool exceptions; catch `CRMError` in the tool and return `{"error": ...}` |
 | Chatbot tools fail with connection errors | CRM must be up: `docker compose ps`, and `CRM_BASE_URL` must be `http://localhost:8000` when the chatbot runs on your host |
 | Browser console shows CORS errors | both given services allow all origins by default; check you are calling the right port (8000 CRM, 8001 chatbot) |
 | `POST /site-visits` returns 409 | that broker already has a visit within an hour of that time - call `GET /broker-agents/available` first |
 | `POST /site-visits` returns 422 | one of `lead_id` / `broker_id` / `property_id` does not exist |
 | Conversation lost its history | `MemorySaver` is in-process; restarting the chatbot server wipes it. Same session, same `session_id`, no restart |
-| Want a clean database | `docker compose down -v && docker compose up -d --build` |
+| `password authentication failed for user "crm"` from the host | you already have a native PostgreSQL listening on 5432, so `localhost:5432` reaches the wrong server. Stop that service, or map the container to `5433:5432` and update `DATABASE_URL` |
+| Want a clean database | `docker compose down -v && docker compose up -d postgres`, then re-run migrations + seed |

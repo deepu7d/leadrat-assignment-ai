@@ -8,8 +8,11 @@ Tips
 ----
 * Tool docstrings are the tool description the model sees. Be explicit about
   when to call it and what each argument means.
-* Return errors as data (e.g. {"error": "..."}) instead of raising, so the model
-  can apologise and recover instead of the whole turn blowing up.
+* Return errors as data (e.g. {"error": "..."}) instead of raising. `ToolNode`
+  re-raises anything that is not a tool-argument error, which turns a CRM 409 or
+  a timeout into a 500 for the whole `/chat` request.
+* Whatever dict you return is JSON-encoded into the ToolMessage, so keep keys
+  short and stable - `app/main.py` reads `lead_id` out of `create_lead`'s result.
 """
 from typing import Any
 

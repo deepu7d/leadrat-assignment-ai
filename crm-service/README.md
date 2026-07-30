@@ -1,7 +1,8 @@
 # crm-service
 
-FastAPI + PostgreSQL + SQLAlchemy 2 (async) + Alembic. No authentication - it is
-meant to run on your machine.
+FastAPI + PostgreSQL + SQLAlchemy 2 (async) + Alembic, dependencies managed with
+[uv](https://docs.astral.sh/uv/) (`pyproject.toml` + `uv.lock`, no
+`requirements.txt`). No authentication - it is meant to run on your machine.
 
 * Swagger UI: http://localhost:8000/docs
 * ReDoc: http://localhost:8000/redoc
@@ -9,26 +10,49 @@ meant to run on your machine.
 
 ## Run
 
-From the repo root (recommended):
+### Option 1 - API on your host, Postgres in Docker (best for development)
 
 ```bash
-docker compose up -d --build
+docker compose up -d postgres
 ```
-
-That starts Postgres, runs `alembic upgrade head` and applies `db/seed.sql`
-(100 properties, 10 broker agents, no leads, no site visits).
-
-To run the API on your host against the Dockerised Postgres:
 
 ```bash
-cd crm-service
-python -m venv .venv && . .venv/Scripts/activate
-pip install -r requirements.txt
-cp .env.example .env
-alembic upgrade head
-python -m app.seed
-uvicorn app.main:app --reload --port 8000
+cd crm-service && uv sync
 ```
+
+Copy `.env.example` to `.env`, then:
+
+```bash
+uv run alembic upgrade head
+```
+
+```bash
+uv run python -m app.seed
+```
+
+```bash
+uv run uvicorn app.main:app --reload --port 8000
+```
+
+`uv sync` builds `.venv` from `uv.lock` exactly - no `pip install`, no manual
+venv activation. Prefix commands with `uv run` and uv picks the right
+interpreter (Python 3.13, see `.python-version`).
+
+If you already run PostgreSQL natively on 5432, `localhost:5432` will hit that
+server instead of the container and you get
+`password authentication failed for user "crm"`. Stop the native service, or
+publish the container on `5433:5432` and point `DATABASE_URL` at 5433.
+
+### Option 2 - everything in Docker
+
+```bash
+docker compose --profile crm-service up -d --build
+```
+
+The `crm-service` container is behind a Compose profile, so a plain
+`docker compose up -d` only starts Postgres. In the container the entrypoint runs
+`alembic upgrade head` and applies `db/seed.sql` (100 properties, 10 broker
+agents, no leads, no site visits) before starting uvicorn.
 
 ## Data model
 
@@ -120,11 +144,13 @@ curl "http://localhost:8000/leads?status=NEW&page_size=1"
 
 | Task | Command |
 | --- | --- |
-| Regenerate `db/seed.sql` | `python db/generate_seed.py` |
-| Re-apply the seed | `python -m app.seed --force` |
-| Regenerate `openapi.json` | `python scripts/export_openapi.py` |
-| New migration | `alembic revision --autogenerate -m "..."` then `alembic upgrade head` |
-| Wipe everything | `docker compose down -v && docker compose up -d --build` |
+| Install / update the env | `uv sync` |
+| Add a dependency | `uv add <package>` (updates `pyproject.toml` + `uv.lock`) |
+| Regenerate `db/seed.sql` | `uv run python db/generate_seed.py` |
+| Re-apply the seed | `uv run python -m app.seed --force` |
+| Regenerate `openapi.json` | `uv run python scripts/export_openapi.py` |
+| New migration | `uv run alembic revision --autogenerate -m "..."` then `uv run alembic upgrade head` |
+| Wipe the database | `docker compose down -v && docker compose up -d postgres` |
 
 ## Layout
 
@@ -141,4 +167,7 @@ app/
 alembic/               migration env + versions/0001_initial_schema.py
 db/                    generate_seed.py -> seed.sql
 scripts/               export_openapi.py
+pyproject.toml         dependencies (uv)
+uv.lock                pinned resolution - commit it, do not hand-edit
+.python-version        3.13, used by uv
 ```
