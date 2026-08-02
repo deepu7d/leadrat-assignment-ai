@@ -18,13 +18,14 @@ from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, MessagesState, StateGraph
 from langgraph.prebuilt import ToolNode, tools_condition
 
-from app.agent.prompts import system_prompt
+from app.agent.prompts import system_prompt, GUARDRAIL_PROMPT
 from app.agent.tools import TOOLS
 from app.config import settings
 
 
 class ChatState(MessagesState):
     """MessagesState gives us `messages` with the right reducer already set up."""
+    is_safe: bool
 
 
 def _llm() -> ChatOpenAI:
@@ -42,44 +43,57 @@ def build_graph():
     """Compiled graph. Cached so we build it once per process."""
     model = _llm().bind_tools(TOOLS)
 
-    async def agent(state: ChatState) -> dict:
-        # Programmatic guardrail check
+    async def guardrail_node(state: ChatState) -> dict:
         last_msg = state["messages"][-1]
         
-        # Build context for the guardrail to understand short responses like 'yes' or 'no'
-        context_messages = ""
-        for m in state["messages"][-3:-1]: # Get the last couple of messages before this one
-            prefix = "User: " if m.type == "human" else "Bot: "
-            context_messages += f"{prefix}{m.content}\n"
+        if last_msg.type != "human":
+            return {"is_safe": True}
             
-        if last_msg.type == "human":
-            guard_prompt = f"""You are a strict guardrail for a real estate chatbot.
-Evaluate if the following user message is SAFE or UNSAFE.
-- SAFE: The message is related to real estate, finding properties, booking site visits, providing availability (dates/times), casual greetings, or short conversational answers ("yes", "no").
-- UNSAFE: The message is explicitly asking about unrelated topics (e.g., writing code, math, trivia, general knowledge, other businesses).
+        # Build robust context, filtering out tool messages and empty AI messages
+        context_msgs = []
+        for m in state["messages"][:-1]:  # Exclude the current message
+            if m.type == "human":
+                context_msgs.append(f"User: {m.content}")
+            elif m.type == "ai" and m.content:
+                context_msgs.append(f"Bot: {m.content}")
+                
+        # Take the last few meaningful exchanges (e.g., last 4)
+        context_messages = "\n".join(context_msgs[-4:])
+        
+        guard_prompt = GUARDRAIL_PROMPT.format(
+            context_messages=context_messages,
+            user_message=last_msg.content
+        )
+        
+        decision_msg = await _llm().ainvoke([{"role": "user", "content": guard_prompt}])
+        content_str = str(decision_msg.content).upper()
+        
+        if "UNSAFE" in content_str:
+            from langchain_core.messages import AIMessage
+            return {
+                "is_safe": False,
+                "messages": [AIMessage(content="I'm a real estate assistant. I can only help you with finding properties, booking site visits, and related inquiries. How can I help you with your property search today?")]
+            }
+            
+        return {"is_safe": True}
 
-When in doubt, or if the message is just a conversational reply, ALWAYS respond with SAFE.
-Respond ONLY with the word SAFE or UNSAFE.
+    def route_after_guardrail(state: ChatState) -> str:
+        if state.get("is_safe", True):
+            return "agent"
+        return END
 
-Recent conversation context:
-{context_messages}
-
-User message to evaluate: {last_msg.content}"""
-            decision_msg = await _llm().ainvoke([{"role": "user", "content": guard_prompt}])
-            content_str = str(decision_msg.content)
-            if "UNSAFE" in content_str.upper():
-                from langchain_core.messages import AIMessage
-                return {"messages": [AIMessage(content="I'm a real estate assistant. I can only help you with finding properties, booking site visits, and related inquiries. How can I help you with your property search today?")]}
-
+    async def agent(state: ChatState) -> dict:
         messages = [SystemMessage(content=system_prompt()), *state["messages"]]
         response = await model.ainvoke(messages)
         return {"messages": [response]}
 
     builder = StateGraph(ChatState)
+    builder.add_node("guardrail", guardrail_node)
     builder.add_node("agent", agent)
     builder.add_node("tools", ToolNode(TOOLS))
 
-    builder.add_edge(START, "agent")
+    builder.add_edge(START, "guardrail")
+    builder.add_conditional_edges("guardrail", route_after_guardrail, {"agent": "agent", END: END})
     # tools_condition routes to "tools" when the model asked for a tool, else to END.
     builder.add_conditional_edges("agent", tools_condition, {"tools": "tools", END: END})
     builder.add_edge("tools", "agent")

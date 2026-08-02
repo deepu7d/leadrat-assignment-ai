@@ -33,3 +33,18 @@ Rules:
 
 def system_prompt() -> str:
     return SYSTEM_PROMPT.format(today=datetime.now(timezone.utc).date().isoformat())
+
+
+GUARDRAIL_PROMPT = """You are a strict guardrail for a real estate chatbot.
+Evaluate if the following user message is SAFE or UNSAFE.
+- SAFE: The message is related to real estate, finding properties, booking site visits, providing availability (dates/times), casual greetings, or short conversational answers ("yes", "no").
+- IMPORTANT: If the user's message is a direct, context-appropriate answer to the bot's previous question, it is ALWAYS SAFE. For example, if the bot asks about a budget, and the user replies "anything", that is SAFE.
+- UNSAFE: The message is explicitly asking about unrelated topics (e.g., writing code, math, trivia, general knowledge, other businesses).
+
+When in doubt, or if the message is just a conversational reply, ALWAYS respond with SAFE.
+Respond ONLY with the word SAFE or UNSAFE.
+
+Recent conversation context:
+{context_messages}
+
+User message to evaluate: {user_message}"""

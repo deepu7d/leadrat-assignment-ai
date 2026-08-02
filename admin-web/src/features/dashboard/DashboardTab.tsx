@@ -328,46 +328,6 @@ export function DashboardTab() {
           </Card>
         </div>
       </div>
-
-      {/* Bottom: Drop-offs */}
-      <div>
-        <h3 className="text-lg font-bold text-foreground mb-4 tracking-tight">
-          Drop-offs & Cancellations
-        </h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <Card className="shadow-sm border-border bg-card">
-            <CardContent className="p-6 flex items-center gap-4">
-              <div className="w-12 h-12 bg-orange-100 text-orange-600 rounded-full flex items-center justify-center shrink-0">
-                <XCircle className="w-6 h-6" />
-              </div>
-              <div>
-                <h4 className="text-sm font-bold text-muted-foreground uppercase tracking-wider mb-1">
-                  Visit Cancelled
-                </h4>
-                <div className="text-3xl font-medium text-foreground">
-                  {counts.SITE_VISIT_CANCELLED}
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="shadow-sm border-border bg-card">
-            <CardContent className="p-6 flex items-center gap-4">
-              <div className="w-12 h-12 bg-red-100 text-red-600 rounded-full flex items-center justify-center shrink-0">
-                <UserMinus className="w-6 h-6" />
-              </div>
-              <div>
-                <h4 className="text-sm font-bold text-muted-foreground uppercase tracking-wider mb-1">
-                  Dropped Leads
-                </h4>
-                <div className="text-3xl font-medium text-foreground">
-                  {counts.DROPPED}
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
     </div>
   );
 }
