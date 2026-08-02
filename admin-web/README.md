@@ -3,7 +3,7 @@
 This is the internal admin dashboard for managing leads, viewing property inventory, and tracking site visits.
 
 ## Tech Stack
-- React 18
+- React 19
 - Vite
 - Tailwind CSS
 - shadcn/ui
