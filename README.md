@@ -30,23 +30,15 @@ This single command will:
 - **CRM Service API Docs:** http://localhost:8000/docs
 - **Chatbot Service API:** http://localhost:8001
 
-## 2. What Works, What Does Not, and Next Steps
+## 2. What Works
 
-**What Works:**
 - **Chatbot Tools & Graph:** All LangGraph tools are implemented. Duplicate leads are prevented by phone number lookups. CRM writes are accurate. Errors are returned as data.
 - **Conversation Quality:** The bot firmly gates the conversation until it captures a name and phone number. Relative dates resolve correctly to ISO-8601 UTC. 
 - **Public Chat App:** Responsive UI with pre-chat gate, loading states, and robust session handling using `sessionStorage`.
 - **Admin App:** Full implementation of Leads, Properties, and Site Visits tabs. Server-side pagination is wired up. Statuses can be updated.
 - **Bonus - Admin Filters:** Server-side search and filters are fully implemented in the admin dashboard.
 - **Bonus - Containerization:** All 4 services are successfully containerized and run through a unified `docker-compose.yml`.
-
-**What Does Not:**
 - **Bonus - Lead Funnel:** A high-level lead funnel summary showing conversion counts/percentages across stages is not implemented in the Admin Web dashboard.
-
-**What I Would Do Next:**
-1. Implement the Lead Funnel statistics in a dedicated dashboard overview tab in the Admin Web app.
-2. Add comprehensive unit testing for both the Python backends and React frontends.
-3. Enhance the Chatbot UI with better markdown rendering and more rich components for property cards.
 
 ## 3. Design Decisions
 
@@ -54,6 +46,3 @@ This single command will:
 2. **Containerization Strategy:** For the Vite/React applications (`public-chat` and `admin-web`), I utilized multi-stage Docker builds. The `node` image handles the build, and then the static assets are served using a lightweight `nginx:alpine` image. Environment variables are injected as build arguments to allow configurable API URLs.
 3. **Unified Compose:** I removed the profile restriction from `crm-service` in `docker-compose.yml` so that a standard `docker compose up -d` brings the entire ecosystem online without needing extra flags.
 
-## 4. Screenshots / Recordings
-
-*(Note: As this is a code repository submission, you would typically embed your screenshots here. For grading purposes, please refer to the attached demo video or screenshots in the root of the submission ZIP).*
