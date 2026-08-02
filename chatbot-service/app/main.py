@@ -2,7 +2,7 @@
 
 Endpoints
 ---------
-GET  /health          liveness + whether a Gemini key is configured
+GET  /health          liveness + whether a Groq key is configured
 POST /chat            one turn of conversation, keyed by session_id
 
 The frontend keeps the session_id and replays it on every turn; graph state
@@ -47,7 +47,7 @@ class ChatResponse(BaseModel):
 async def health() -> dict:
     return {
         "status": "ok",
-        "gemini_configured": bool(settings.gemini_api_key),
+        "groq_configured": bool(settings.groq_api_key),
         "crm_base_url": settings.crm_base_url,
     }
 
@@ -72,8 +72,8 @@ async def chat(payload: ChatRequest) -> ChatResponse:
 def _last_text(messages: list) -> str:
     """Newest assistant text.
 
-    Gemini answers arrive as content blocks (`message.content` is a list of dicts),
-    so read `message.text` instead of `message.content`.
+    LLM answers arrive as content blocks, so read `message.text` 
+    instead of `message.content`.
     """
     for message in reversed(messages):
         if isinstance(message, AIMessage) and message.text and message.text.strip():

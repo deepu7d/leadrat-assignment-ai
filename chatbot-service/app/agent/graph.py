@@ -1,6 +1,6 @@
 """LangGraph wiring: agent node <-> tool node loop, with in-memory checkpointing.
 
-This runs as-is (once GEMINI_API_KEY is set): the model can already call
+This runs as-is (once GROQ_API_KEY is set): the model can already call
 `search_properties`. The other tools raise NotImplementedError until you finish
 them in app/agent/tools.py.
 
@@ -13,7 +13,7 @@ Things you may want to change:
 from functools import lru_cache
 
 from langchain_core.messages import SystemMessage
-from langchain_google_genai import ChatGoogleGenerativeAI
+from langchain_groq import ChatGroq
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, MessagesState, StateGraph
 from langgraph.prebuilt import ToolNode, tools_condition
@@ -27,12 +27,12 @@ class ChatState(MessagesState):
     """MessagesState gives us `messages` with the right reducer already set up."""
 
 
-def _llm() -> ChatGoogleGenerativeAI:
-    if not settings.gemini_api_key:
-        raise RuntimeError("GEMINI_API_KEY is not set - copy .env.example to .env and fill it in")
-    return ChatGoogleGenerativeAI(
-        model=settings.gemini_model,
-        google_api_key=settings.gemini_api_key,
+def _llm() -> ChatGroq:
+    if not settings.groq_api_key:
+        raise RuntimeError("GROQ_API_KEY is not set - copy .env.example to .env and fill it in")
+    return ChatGroq(
+        model=settings.groq_model,
+        api_key=settings.groq_api_key,
         temperature=settings.temperature,
     )
 

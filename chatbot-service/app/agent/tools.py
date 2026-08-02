@@ -97,8 +97,16 @@ async def create_lead(
         email: optional email.
         notes: anything you already know about what they are looking for.
     """
-    # TODO: call crm.create_lead(...) and return {"lead_id": ..., "name": ..., "status": ...}
-    raise NotImplementedError("Implement create_lead")
+    try:
+        lead = await crm.create_lead(
+            name=name,
+            phone_number=phone_number,
+            email=email,
+            notes=notes,
+        )
+        return {"lead_id": lead["id"], "name": lead["name"], "status": lead["status"]}
+    except CRMError as exc:
+        return {"error": str(exc)}
 
 
 @tool
@@ -110,10 +118,14 @@ async def save_lead_notes(lead_id: str, notes: str) -> dict:
         lead_id: id returned by create_lead.
         notes: the new requirement in one short sentence.
     """
-    # TODO: PATCH /leads/{id} overwrites `notes`, so read the lead first with
-    # crm.get_lead(lead_id), append your line to the existing notes, then call
-    # crm.update_lead(lead_id, notes=merged).
-    raise NotImplementedError("Implement save_lead_notes")
+    try:
+        lead = await crm.get_lead(lead_id)
+        current_notes = lead.get("notes") or ""
+        merged_notes = f"{current_notes}\n{notes}".strip()
+        updated = await crm.update_lead(lead_id, notes=merged_notes)
+        return {"lead_id": updated["id"], "status": "notes_saved"}
+    except CRMError as exc:
+        return {"error": str(exc)}
 
 
 @tool
@@ -124,8 +136,11 @@ async def set_interested_property(lead_id: str, property_id: str) -> dict:
         lead_id: id returned by create_lead.
         property_id: property_id from search_properties.
     """
-    # TODO: crm.update_lead(lead_id, interested_property_id=property_id)
-    raise NotImplementedError("Implement set_interested_property")
+    try:
+        updated = await crm.update_lead(lead_id, interested_property_id=property_id)
+        return {"lead_id": updated["id"], "status": "property_set"}
+    except CRMError as exc:
+        return {"error": str(exc)}
 
 
 @tool
@@ -136,9 +151,13 @@ async def find_available_brokers(date: str, slot_minutes: int = 60) -> dict:
         date: slot start in ISO-8601 UTC, e.g. "2026-08-14T10:30:00Z".
         slot_minutes: slot length, default 60.
     """
-    # TODO: crm.available_broker_agents(date=date, slot_minutes=slot_minutes)
-    # Return only broker_id + name, and handle the empty list case.
-    raise NotImplementedError("Implement find_available_brokers")
+    try:
+        brokers = await crm.available_broker_agents(date=date, slot_minutes=slot_minutes)
+        if not brokers:
+            return {"message": "No brokers available at this time."}
+        return {"brokers": [{"broker_id": b["id"], "name": b["name"]} for b in brokers]}
+    except CRMError as exc:
+        return {"error": str(exc)}
 
 
 @tool
@@ -158,10 +177,19 @@ async def book_site_visit(
         property_id: the property being visited, if known.
         notes: anything the broker should know.
     """
-    # TODO: crm.create_site_visit(...). The CRM answers 409 if that broker is
-    # already booked around that time - turn that into a friendly "slot taken,
-    # want another time?" instead of an exception.
-    raise NotImplementedError("Implement book_site_visit")
+    try:
+        visit = await crm.create_site_visit(
+            lead_id=lead_id,
+            broker_id=broker_id,
+            date=date,
+            property_id=property_id,
+            notes=notes,
+        )
+        return {"visit_id": visit["id"], "status": "booked", "date": visit["date"]}
+    except CRMError as exc:
+        if "409" in str(exc):
+            return {"error": "Broker is already booked at that time. Would you like another time?"}
+        return {"error": str(exc)}
 
 
 @tool
@@ -171,8 +199,23 @@ async def list_site_visits(lead_id: str) -> dict:
     Args:
         lead_id: id returned by create_lead.
     """
-    # TODO: crm.list_site_visits(lead_id=lead_id, status="SCHEDULED", sort_by="date")
-    raise NotImplementedError("Implement list_site_visits")
+    try:
+        page = await crm.list_site_visits(lead_id=lead_id, status="SCHEDULED", sort_by="date", sort_order="asc")
+        visits = []
+        for v in page.get("items", []):
+            visit_info = {
+                "visit_id": v["id"],
+                "date": v["date"],
+                "status": v["status"],
+            }
+            if "property" in v and v["property"]:
+                visit_info["property_name"] = v["property"]["name"]
+            if "broker" in v and v["broker"]:
+                visit_info["broker_name"] = v["broker"]["name"]
+            visits.append(visit_info)
+        return {"visits": visits}
+    except CRMError as exc:
+        return {"error": str(exc)}
 
 
 @tool
@@ -182,8 +225,11 @@ async def cancel_site_visit(visit_id: str) -> dict:
     Args:
         visit_id: id from list_site_visits.
     """
-    # TODO: crm.cancel_site_visit(visit_id)
-    raise NotImplementedError("Implement cancel_site_visit")
+    try:
+        await crm.cancel_site_visit(visit_id)
+        return {"visit_id": visit_id, "status": "cancelled"}
+    except CRMError as exc:
+        return {"error": str(exc)}
 
 
 TOOLS: list[Any] = [
