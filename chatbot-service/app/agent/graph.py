@@ -13,7 +13,7 @@ Things you may want to change:
 from functools import lru_cache
 
 from langchain_core.messages import SystemMessage
-from langchain_google_genai import ChatGoogleGenerativeAI
+from langchain_openai import ChatOpenAI
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, MessagesState, StateGraph
 from langgraph.prebuilt import ToolNode, tools_condition
@@ -27,12 +27,12 @@ class ChatState(MessagesState):
     """MessagesState gives us `messages` with the right reducer already set up."""
 
 
-def _llm() -> ChatGoogleGenerativeAI:
-    if not settings.gemini_api_key:
-        raise RuntimeError("GEMINI_API_KEY is not set - copy .env.example to .env and fill it in")
-    return ChatGoogleGenerativeAI(
-        model=settings.gemini_model,
-        api_key=settings.gemini_api_key,
+def _llm() -> ChatOpenAI:
+    if not settings.openai_api_key:
+        raise RuntimeError("OPENAI_API_KEY is not set - copy .env.example to .env and fill it in")
+    return ChatOpenAI(
+        model=settings.openai_completion_model,
+        api_key=settings.openai_api_key,
         temperature=settings.temperature,
     )
 

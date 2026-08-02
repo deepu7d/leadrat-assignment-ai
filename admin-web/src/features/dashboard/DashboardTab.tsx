@@ -87,98 +87,90 @@ export function DashboardTab() {
 
     return (
         <div className="space-y-8 animate-in fade-in duration-500">
-            {/* Header / Summary */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <Card className="bg-white border border-slate-200 shadow-sm">
-                    <CardHeader className="pb-2">
-                        <CardDescription className="text-slate-500 font-medium">Total Leads Generated</CardDescription>
-                        <CardTitle className="text-4xl text-slate-900">{totalLeads}</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <div className="flex items-center text-slate-500 text-sm font-medium">
-                            <Users className="w-4 h-4 mr-1.5 opacity-75" />
-                            All time volume
-                        </div>
-                    </CardContent>
-                </Card>
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                {/* Left Side: Pipeline Funnel */}
+                <div className="lg:col-span-7 xl:col-span-8 flex flex-col">
+                    <h3 className="text-lg font-bold text-slate-800 mb-4 tracking-tight">Active Pipeline Snapshot</h3>
+                    <div className="flex-1 flex justify-center items-center bg-white rounded-xl border border-slate-200 shadow-sm p-8 min-h-[400px]">
+                        <svg viewBox="0 0 400 320" className="w-full h-full max-h-[450px] font-sans overflow-visible">
+                            {/* Level 1: New */}
+                            <path d="M 20 20 L 380 20 L 337.5 105 L 62.5 105 Z" fill="#145388" />
+                            <path d="M 20 20 L 200 20 L 200 105 L 62.5 105 Z" fill="rgba(0,0,0,0.15)" />
+                            <ellipse cx="200" cy="20" rx="180" ry="6" fill="#104772" />
+                            <text x="200" y="55" textAnchor="middle" fill="#e0f2fe" fontSize="16" fontWeight="500" letterSpacing="0.05em">New</text>
+                            <text x="200" y="90" textAnchor="middle" fill="#ffffff" fontSize="32" fontWeight="bold">{counts.NEW}</text>
 
-                <Card className="bg-white border border-slate-200 shadow-sm">
-                    <CardHeader className="pb-2">
-                        <CardDescription className="text-slate-500 font-medium">Successful Site Visits</CardDescription>
-                        <CardTitle className="text-4xl text-slate-900">{everVisited}</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <div className="flex items-center text-slate-500 text-sm font-medium">
-                            <Home className="w-4 h-4 mr-1.5 opacity-75" />
-                            Conversion goal
-                        </div>
-                    </CardContent>
-                </Card>
+                            {/* Level 2: Contacted */}
+                            <path d="M 65 110 L 335 110 L 292.5 195 L 107.5 195 Z" fill="#3098d3" />
+                            <path d="M 65 110 L 200 110 L 200 195 L 107.5 195 Z" fill="rgba(0,0,0,0.15)" />
+                            <text x="200" y="145" textAnchor="middle" fill="#f0f9ff" fontSize="16" fontWeight="500" letterSpacing="0.05em">Contacted</text>
+                            <text x="200" y="180" textAnchor="middle" fill="#ffffff" fontSize="32" fontWeight="bold">{counts.CONTACTED}</text>
 
-                <Card className="bg-white border border-slate-200 shadow-sm">
-                    <CardHeader className="pb-2">
-                        <CardDescription className="text-slate-500 font-medium">Overall Conversion</CardDescription>
-                        <CardTitle className="text-4xl text-slate-900">{overallConversion}%</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <div className="flex items-center text-slate-500 text-sm font-medium">
-                            <Percent className="w-4 h-4 mr-1.5 opacity-75" />
-                            New to Visited
-                        </div>
-                    </CardContent>
-                </Card>
-            </div>
+                            {/* Level 3: Visited */}
+                            <path d="M 110 200 L 290 200 L 247.5 285 L 152.5 285 Z" fill="#f59823" />
+                            <path d="M 110 200 L 200 200 L 200 285 L 152.5 285 Z" fill="rgba(0,0,0,0.15)" />
+                            <text x="200" y="235" textAnchor="middle" fill="#fffbeb" fontSize="16" fontWeight="500" letterSpacing="0.05em">Visited</text>
+                            <text x="200" y="270" textAnchor="middle" fill="#ffffff" fontSize="32" fontWeight="bold">{counts.SITE_VISIT_DONE}</text>
 
-            {/* Pipeline Funnel */}
-            <div>
-                <h3 className="text-lg font-bold text-slate-800 mb-4 tracking-tight">Active Pipeline Snapshot</h3>
-                <div className="flex flex-col md:flex-row gap-4 items-stretch md:items-center">
-                    {/* Step 1 */}
-                    <Card className="flex-1 shadow-sm border-slate-200">
-                        <CardContent className="p-6 flex flex-col items-center text-center">
-                            <div className="w-12 h-12 bg-indigo-100 text-indigo-600 rounded-full flex items-center justify-center mb-4">
-                                <Users className="w-6 h-6" />
+                            {/* Conversion Lines */}
+                            <path d="M 338 107.5 L 365 107.5" stroke="#94a3b8" strokeWidth="1.5" strokeDasharray="2,2" />
+                            <text x="370" y="112" fill="#64748b" fontSize="13" fontWeight="600">{contactRate}%</text>
+
+                            <path d="M 293 197.5 L 335 197.5" stroke="#94a3b8" strokeWidth="1.5" strokeDasharray="2,2" />
+                            <text x="340" y="202" fill="#64748b" fontSize="13" fontWeight="600">{visitRate}%</text>
+
+                            {/* Bottom stand */}
+                            <rect x="140" y="295" width="120" height="6" rx="3" fill="#f7c244" />
+                        </svg>
+                    </div>
+                </div>
+
+                {/* Right Side: Summary Cards */}
+                <div className="lg:col-span-5 xl:col-span-4 flex flex-col space-y-4">
+                    <h3 className="text-lg font-bold text-slate-800 mb-0 tracking-tight">Key Metrics</h3>
+                    
+                    <Card className="bg-white border border-slate-200 shadow-sm flex-1 flex flex-col justify-center">
+                        <CardHeader className="pb-2">
+                            <CardDescription className="text-slate-500 font-medium">Total Leads Generated</CardDescription>
+                            <CardTitle className="text-4xl text-slate-900">{totalLeads}</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="flex items-center text-slate-500 text-sm font-medium">
+                                <Users className="w-4 h-4 mr-1.5 opacity-75" />
+                                All time volume
                             </div>
-                            <h4 className="text-sm font-bold text-slate-500 uppercase tracking-wider mb-1">New</h4>
-                            <span className="text-3xl font-extrabold text-slate-900">{counts.NEW}</span>
                         </CardContent>
                     </Card>
 
-                    <div className="hidden md:flex flex-col items-center px-2">
-                        <span className="text-xs font-bold text-slate-400 mb-1">{contactRate}%</span>
-                        <ArrowRight className="text-slate-300 w-6 h-6" />
-                    </div>
-
-                    {/* Step 2 */}
-                    <Card className="flex-1 shadow-sm border-slate-200">
-                        <CardContent className="p-6 flex flex-col items-center text-center">
-                            <div className="w-12 h-12 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center mb-4">
-                                <PhoneCall className="w-6 h-6" />
+                    <Card className="bg-white border border-slate-200 shadow-sm flex-1 flex flex-col justify-center">
+                        <CardHeader className="pb-2">
+                            <CardDescription className="text-slate-500 font-medium">Successful Site Visits</CardDescription>
+                            <CardTitle className="text-4xl text-slate-900">{everVisited}</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="flex items-center text-slate-500 text-sm font-medium">
+                                <Home className="w-4 h-4 mr-1.5 opacity-75" />
+                                Conversion goal
                             </div>
-                            <h4 className="text-sm font-bold text-slate-500 uppercase tracking-wider mb-1">Contacted</h4>
-                            <span className="text-3xl font-extrabold text-slate-900">{counts.CONTACTED}</span>
                         </CardContent>
                     </Card>
 
-                    <div className="hidden md:flex flex-col items-center px-2">
-                        <span className="text-xs font-bold text-slate-400 mb-1">{visitRate}%</span>
-                        <ArrowRight className="text-slate-300 w-6 h-6" />
-                    </div>
-
-                    {/* Step 3 */}
-                    <Card className="flex-1 shadow-sm border-slate-200">
-                        <CardContent className="p-6 flex flex-col items-center text-center">
-                            <div className="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mb-4">
-                                <Home className="w-6 h-6" />
+                    <Card className="bg-white border border-slate-200 shadow-sm flex-1 flex flex-col justify-center">
+                        <CardHeader className="pb-2">
+                            <CardDescription className="text-slate-500 font-medium">Overall Conversion</CardDescription>
+                            <CardTitle className="text-4xl text-slate-900">{overallConversion}%</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="flex items-center text-slate-500 text-sm font-medium">
+                                <Percent className="w-4 h-4 mr-1.5 opacity-75" />
+                                New to Visited
                             </div>
-                            <h4 className="text-sm font-bold text-slate-500 uppercase tracking-wider mb-1">Visited</h4>
-                            <span className="text-3xl font-extrabold text-slate-900">{counts.SITE_VISIT_DONE}</span>
                         </CardContent>
                     </Card>
                 </div>
             </div>
 
-            {/* Drop-offs */}
+            {/* Bottom: Drop-offs */}
             <div>
                 <h3 className="text-lg font-bold text-slate-800 mb-4 tracking-tight">Drop-offs & Cancellations</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

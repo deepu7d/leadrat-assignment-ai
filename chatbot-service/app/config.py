@@ -8,8 +8,8 @@ class Settings(BaseSettings):
 
     app_name: str = "Chatbot Service"
 
-    gemini_api_key: str = ""
-    gemini_model: str = "gemini-3.5-flash"
+    openai_api_key: str = ""
+    openai_completion_model: str = "gpt-4o-mini"
     temperature: float = 0.2
 
     crm_base_url: str = "http://localhost:8000"
