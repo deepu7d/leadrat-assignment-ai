@@ -46,3 +46,7 @@ This single command will:
 2. **Containerization Strategy:** For the Vite/React applications (`public-chat` and `admin-web`), I utilized multi-stage Docker builds. The `node` image handles the build, and then the static assets are served using a lightweight `nginx:alpine` image. Environment variables are injected as build arguments to allow configurable API URLs.
 3. **Unified Compose:** I removed the profile restriction from `crm-service` in `docker-compose.yml` so that a standard `docker compose up -d` brings the entire ecosystem online without needing extra flags.
 
+## 4. Sample prompts for Booking
+![alt text](image-2.png)
+![alt text](image-3.png)
+![alt text](image-4.png)
