@@ -2,20 +2,33 @@ import { useState, useEffect } from 'react'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { CRM_URL } from '@/lib/constants'
 import { LoadingState } from '@/components/shared/LoadingState'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { Pagination } from '@/components/shared/Pagination'
+import { Search } from 'lucide-react'
 
 export function SiteVisitsTab() {
   const [data, setData] = useState<{ items: any[], total: number, pages: number, page: number } | null>(null)
   const [loading, setLoading] = useState(true)
   const [page, setPage] = useState(1)
   
-  const fetchVisits = async (p: number) => {
+  // Filter states
+  const [searchInput, setSearchInput] = useState('')
+  const [statusInput, setStatusInput] = useState('ALL')
+  const [activeFilters, setActiveFilters] = useState({ q: '', status: 'ALL' })
+
+  const fetchVisits = async (p: number, filters: { q: string, status: string }) => {
     setLoading(true)
     try {
-      const res = await fetch(`${CRM_URL}/site-visits?page=${p}&page_size=10&sort_by=date&sort_order=desc`)
+      let url = `${CRM_URL}/site-visits?page=${p}&page_size=10&sort_by=date&sort_order=desc`
+      if (filters.q) url += `&q=${encodeURIComponent(filters.q)}`
+      if (filters.status && filters.status !== 'ALL') url += `&status=${filters.status}`
+      
+      const res = await fetch(url)
       if (res.ok) setData(await res.json())
     } catch (e) {
       console.error(e)
@@ -24,29 +37,62 @@ export function SiteVisitsTab() {
     }
   }
 
-  useEffect(() => { fetchVisits(page) }, [page])
+  useEffect(() => { 
+    fetchVisits(page, activeFilters) 
+  }, [page, activeFilters])
 
-  if (loading && !data) return <LoadingState />
+  const applyFilters = () => {
+    setPage(1)
+    setActiveFilters({ q: searchInput, status: statusInput })
+  }
 
   return (
     <Card className="shadow-sm border-slate-200 rounded-xl overflow-hidden">
-      <CardHeader className="bg-white border-b border-slate-100 px-6 py-5">
-        <CardTitle className="text-lg font-semibold text-slate-800">Site Visits</CardTitle>
-        <CardDescription className="text-slate-500 mt-1">All scheduled, completed and cancelled visits</CardDescription>
+      <CardHeader className="bg-white border-b border-slate-100 px-6 py-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <CardTitle className="text-lg font-semibold text-slate-800">Site Visits</CardTitle>
+          <CardDescription className="text-slate-500 mt-1">All scheduled, completed and cancelled visits</CardDescription>
+        </div>
+        
+        <div className="flex flex-col sm:flex-row items-center gap-3">
+          <Input 
+            placeholder="Search lead, broker, property..." 
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            className="w-full sm:w-64 h-9 bg-slate-50 border-slate-200 text-sm"
+            onKeyDown={(e) => e.key === 'Enter' && applyFilters()}
+          />
+          <Select value={statusInput} onValueChange={setStatusInput}>
+            <SelectTrigger className="w-full sm:w-36 h-9 bg-slate-50 border-slate-200 text-sm">
+              <SelectValue placeholder="Status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">All Status</SelectItem>
+              <SelectItem value="SCHEDULED">Scheduled</SelectItem>
+              <SelectItem value="COMPLETED">Completed</SelectItem>
+              <SelectItem value="CANCELLED">Cancelled</SelectItem>
+            </SelectContent>
+          </Select>
+          <Button onClick={applyFilters} size="sm" className="w-full sm:w-auto h-9 bg-slate-900 text-white">
+            <Search className="w-4 h-4 mr-1.5" /> Search
+          </Button>
+        </div>
       </CardHeader>
       <CardContent className="p-0 bg-white">
-        {!data?.items.length ? (
-          <EmptyState message="No site visits found." />
+        {loading && !data ? (
+          <LoadingState />
+        ) : !data?.items.length ? (
+          <EmptyState message="No site visits found matching your criteria." />
         ) : (
           <>
             <Table>
               <TableHeader className="bg-slate-50/80">
                 <TableRow className="border-slate-100">
-                  <TableHead className="font-medium text-slate-600 h-11">Date & Time</TableHead>
-                  <TableHead className="font-medium text-slate-600 h-11">Lead</TableHead>
-                  <TableHead className="font-medium text-slate-600 h-11">Broker</TableHead>
-                  <TableHead className="font-medium text-slate-600 h-11">Property</TableHead>
-                  <TableHead className="text-right font-medium text-slate-600 h-11">Status</TableHead>
+                  <TableHead className="font-medium text-slate-600">Date & Time</TableHead>
+                  <TableHead className="font-medium text-slate-600">Lead</TableHead>
+                  <TableHead className="font-medium text-slate-600">Broker</TableHead>
+                  <TableHead className="font-medium text-slate-600">Property</TableHead>
+                  <TableHead className="text-right font-medium text-slate-600">Status</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>

@@ -1,20 +1,38 @@
 import { useState, useEffect } from 'react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
+import { Input } from '@/components/ui/input'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Button } from '@/components/ui/button'
 import { CRM_URL } from '@/lib/constants'
 import { LoadingState } from '@/components/shared/LoadingState'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { Pagination } from '@/components/shared/Pagination'
+import { Search } from 'lucide-react'
 
 export function PropertiesTab() {
   const [data, setData] = useState<{ items: any[], total: number, pages: number, page: number } | null>(null)
   const [loading, setLoading] = useState(true)
   const [page, setPage] = useState(1)
   
-  const fetchProperties = async (p: number) => {
+  // Filter states
+  const [searchInput, setSearchInput] = useState('')
+  const [bhkInput, setBhkInput] = useState('ALL')
+  const [minPriceInput, setMinPriceInput] = useState('')
+  const [maxPriceInput, setMaxPriceInput] = useState('')
+  
+  const [activeFilters, setActiveFilters] = useState({ q: '', type: 'ALL', price_min: '', price_max: '' })
+
+  const fetchProperties = async (p: number, filters: typeof activeFilters) => {
     setLoading(true)
     try {
-      const res = await fetch(`${CRM_URL}/properties?page=${p}&page_size=12&sort_by=name&sort_order=asc`)
+      let url = `${CRM_URL}/properties?page=${p}&page_size=12&sort_by=name&sort_order=asc`
+      if (filters.q) url += `&q=${encodeURIComponent(filters.q)}`
+      if (filters.type && filters.type !== 'ALL') url += `&type=${filters.type}`
+      if (filters.price_min) url += `&price_min=${filters.price_min}`
+      if (filters.price_max) url += `&price_max=${filters.price_max}`
+      
+      const res = await fetch(url)
       if (res.ok) setData(await res.json())
     } catch (e) {
       console.error(e)
@@ -23,14 +41,76 @@ export function PropertiesTab() {
     }
   }
 
-  useEffect(() => { fetchProperties(page) }, [page])
+  useEffect(() => { 
+    fetchProperties(page, activeFilters) 
+  }, [page, activeFilters])
 
-  if (loading && !data) return <LoadingState />
+  const applyFilters = () => {
+    setPage(1)
+    setActiveFilters({ 
+      q: searchInput, 
+      type: bhkInput,
+      price_min: minPriceInput,
+      price_max: maxPriceInput
+    })
+  }
 
   return (
     <div className="space-y-6">
-      {!data?.items.length ? (
-        <EmptyState message="No properties found." />
+      {/* Filters Bar */}
+      <Card className="shadow-sm border-slate-200 bg-white rounded-xl">
+        <CardContent className="p-4 flex flex-col md:flex-row gap-4 items-center">
+          <Input 
+            placeholder="Search by name, location..." 
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            className="w-full md:flex-1 h-9 bg-slate-50 border-slate-200 text-sm"
+            onKeyDown={(e) => e.key === 'Enter' && applyFilters()}
+          />
+          <div className="flex flex-wrap md:flex-nowrap w-full md:w-auto items-center gap-3">
+            <Select value={bhkInput} onValueChange={setBhkInput}>
+              <SelectTrigger className="w-full md:w-[130px] h-9 bg-slate-50 border-slate-200 text-sm">
+                <SelectValue placeholder="Type" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">All Types</SelectItem>
+                <SelectItem value="1BHK">1 BHK</SelectItem>
+                <SelectItem value="2BHK">2 BHK</SelectItem>
+                <SelectItem value="3BHK">3 BHK</SelectItem>
+                <SelectItem value="4BHK">4 BHK</SelectItem>
+                <SelectItem value="VILLA">Villa</SelectItem>
+              </SelectContent>
+            </Select>
+            <div className="flex items-center gap-2 w-full md:w-auto">
+              <Input 
+                type="number"
+                placeholder="Min ₹" 
+                value={minPriceInput}
+                onChange={(e) => setMinPriceInput(e.target.value)}
+                className="w-full md:w-[100px] h-9 bg-slate-50 border-slate-200 text-sm"
+                onKeyDown={(e) => e.key === 'Enter' && applyFilters()}
+              />
+              <span className="text-slate-400">-</span>
+              <Input 
+                type="number"
+                placeholder="Max ₹" 
+                value={maxPriceInput}
+                onChange={(e) => setMaxPriceInput(e.target.value)}
+                className="w-full md:w-[100px] h-9 bg-slate-50 border-slate-200 text-sm"
+                onKeyDown={(e) => e.key === 'Enter' && applyFilters()}
+              />
+            </div>
+            <Button onClick={applyFilters} size="sm" className="w-full md:w-auto h-9 bg-slate-900 text-white shrink-0">
+              <Search className="w-4 h-4 mr-1.5" /> Search
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {loading && !data ? (
+        <LoadingState />
+      ) : !data?.items.length ? (
+        <EmptyState message="No properties found matching your criteria." />
       ) : (
         <>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">

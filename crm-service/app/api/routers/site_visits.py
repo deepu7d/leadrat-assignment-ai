@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
-from sqlalchemy import Select, select
+from sqlalchemy import Select, select, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import Pagination, Sorting, apply_sorting, as_utc, get_or_404, paginate
@@ -29,6 +29,7 @@ SORTABLE = {
 class SiteVisitFilters:
     def __init__(
         self,
+        q: str | None = Query(None, description="Free text over lead name, phone, broker name, property name"),
         lead_id: uuid.UUID | None = Query(None),
         broker_id: uuid.UUID | None = Query(None),
         property_id: uuid.UUID | None = Query(None),
@@ -36,6 +37,7 @@ class SiteVisitFilters:
         date_from: datetime | None = Query(None, description="date >= this timestamp"),
         date_to: datetime | None = Query(None, description="date <= this timestamp"),
     ) -> None:
+        self.q = q
         self.lead_id = lead_id
         self.broker_id = broker_id
         self.property_id = property_id
@@ -44,6 +46,19 @@ class SiteVisitFilters:
         self.date_to = date_to
 
     def apply(self, stmt: Select) -> Select:
+        if self.q:
+            like = f"%{self.q}%"
+            stmt = stmt.outerjoin(Lead, SiteVisit.lead_id == Lead.id) \
+                       .outerjoin(BrokerAgent, SiteVisit.broker_id == BrokerAgent.id) \
+                       .outerjoin(Property, SiteVisit.property_id == Property.id) \
+                       .where(
+                           or_(
+                               Lead.name.ilike(like),
+                               Lead.phone_number.ilike(like),
+                               BrokerAgent.name.ilike(like),
+                               Property.name.ilike(like),
+                           )
+                       )
         if self.lead_id:
             stmt = stmt.where(SiteVisit.lead_id == self.lead_id)
         if self.broker_id:

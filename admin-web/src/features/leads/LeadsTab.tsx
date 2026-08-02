@@ -5,10 +5,12 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Input } from '@/components/ui/input'
 import { CRM_URL } from '@/lib/constants'
 import { LoadingState } from '@/components/shared/LoadingState'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { Pagination } from '@/components/shared/Pagination'
+import { Search } from 'lucide-react'
 
 export function LeadsTab() {
   const [data, setData] = useState<{ items: any[], total: number, pages: number, page: number } | null>(null)
@@ -17,10 +19,19 @@ export function LeadsTab() {
   const [selectedLead, setSelectedLead] = useState<any | null>(null)
   const [leadVisits, setLeadVisits] = useState<any[]>([])
   
-  const fetchLeads = async (p: number) => {
+  // Filter states
+  const [searchInput, setSearchInput] = useState('')
+  const [statusInput, setStatusInput] = useState('ALL')
+  const [activeFilters, setActiveFilters] = useState({ q: '', status: 'ALL' })
+
+  const fetchLeads = async (p: number, filters: { q: string, status: string }) => {
     setLoading(true)
     try {
-      const res = await fetch(`${CRM_URL}/leads?page=${p}&page_size=10&sort_by=created_at&sort_order=desc`)
+      let url = `${CRM_URL}/leads?page=${p}&page_size=10&sort_by=created_at&sort_order=desc`
+      if (filters.q) url += `&q=${encodeURIComponent(filters.q)}`
+      if (filters.status && filters.status !== 'ALL') url += `&status=${filters.status}`
+      
+      const res = await fetch(url)
       if (res.ok) setData(await res.json())
     } catch (e) {
       console.error(e)
@@ -29,7 +40,9 @@ export function LeadsTab() {
     }
   }
 
-  useEffect(() => { fetchLeads(page) }, [page])
+  useEffect(() => { 
+    fetchLeads(page, activeFilters) 
+  }, [page, activeFilters])
 
   const fetchLeadVisits = async (leadId: string) => {
     try {
@@ -48,7 +61,8 @@ export function LeadsTab() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: newStatus })
       })
-      fetchLeads(page)
+      // Refresh current page
+      fetchLeads(page, activeFilters)
       if (selectedLead && selectedLead.id === leadId) {
         setSelectedLead({ ...selectedLead, status: newStatus })
       }
@@ -60,17 +74,50 @@ export function LeadsTab() {
     fetchLeadVisits(lead.id)
   }
 
-  if (loading && !data) return <LoadingState />
+  const applyFilters = () => {
+    setPage(1)
+    setActiveFilters({ q: searchInput, status: statusInput })
+  }
 
   return (
     <Card className="shadow-sm border-slate-200 rounded-xl overflow-hidden">
-      <CardHeader className="bg-white border-b border-slate-100 px-6 py-5">
-        <CardTitle className="text-lg font-semibold text-slate-800">Leads</CardTitle>
-        <CardDescription className="text-slate-500 mt-1">Manage incoming queries and their status</CardDescription>
+      <CardHeader className="bg-white border-b border-slate-100 px-6 py-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <CardTitle className="text-lg font-semibold text-slate-800">Leads</CardTitle>
+          <CardDescription className="text-slate-500 mt-1">Manage incoming queries and their status</CardDescription>
+        </div>
+        
+        <div className="flex flex-col sm:flex-row items-center gap-3">
+          <Input 
+            placeholder="Search name, phone, email..." 
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            className="w-full sm:w-64 h-9 bg-slate-50 border-slate-200 text-sm"
+            onKeyDown={(e) => e.key === 'Enter' && applyFilters()}
+          />
+          <Select value={statusInput} onValueChange={setStatusInput}>
+            <SelectTrigger className="w-full sm:w-36 h-9 bg-slate-50 border-slate-200 text-sm">
+              <SelectValue placeholder="Status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">All Status</SelectItem>
+              <SelectItem value="NEW">New</SelectItem>
+              <SelectItem value="CONTACTED">Contacted</SelectItem>
+              <SelectItem value="SITE_VISIT_DONE">Visit Done</SelectItem>
+              <SelectItem value="SITE_VISIT_CANCELLED">Visit Cancelled</SelectItem>
+              <SelectItem value="DROPPED">Dropped</SelectItem>
+            </SelectContent>
+          </Select>
+          <Button onClick={applyFilters} size="sm" className="w-full sm:w-auto h-9 bg-slate-900 text-white">
+            <Search className="w-4 h-4 mr-1.5" /> Search
+          </Button>
+        </div>
       </CardHeader>
       <CardContent className="p-0 bg-white">
-        {!data?.items.length ? (
-          <EmptyState message="No leads found." />
+        {loading && !data ? (
+          <LoadingState />
+        ) : !data?.items.length ? (
+          <EmptyState message="No leads found matching your criteria." />
         ) : (
           <>
             <Table>
