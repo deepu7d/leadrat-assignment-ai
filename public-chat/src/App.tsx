@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import ReactMarkdown from "react-markdown";
 import {
   Card,
   CardContent,
@@ -18,7 +19,8 @@ type Message = {
   isError?: boolean;
 };
 
-const CHATBOT_URL = import.meta.env.VITE_CHATBOT_URL || "http://localhost:8001/chat";
+const CHATBOT_URL =
+  import.meta.env.VITE_CHATBOT_URL || "http://localhost:8001/chat";
 
 export default function App() {
   const [session, setSession] = useState<{
@@ -85,7 +87,9 @@ export default function App() {
       if (!res.ok) {
         if (res.status === 429) {
           const errData = await res.json().catch(() => ({}));
-          throw new Error(errData.detail || "API key limit reached. Please try again later.");
+          throw new Error(
+            errData.detail || "API key limit reached. Please try again later.",
+          );
         }
         throw new Error("Failed to start chat");
       }
@@ -133,7 +137,9 @@ export default function App() {
       if (!res.ok) {
         if (res.status === 429) {
           const errData = await res.json().catch(() => ({}));
-          throw new Error(errData.detail || "API key limit reached. Please try again later.");
+          throw new Error(
+            errData.detail || "API key limit reached. Please try again later.",
+          );
         }
         throw new Error("Failed to send message");
       }
@@ -148,7 +154,10 @@ export default function App() {
         ...prev,
         {
           id: Date.now().toString(),
-          text: err.message === "Failed to send message" ? "Sorry, I encountered an error. Please try again." : err.message,
+          text:
+            err.message === "Failed to send message"
+              ? "Sorry, I encountered an error. Please try again."
+              : err.message,
           sender: "bot",
           isError: true,
         },
@@ -203,7 +212,7 @@ export default function App() {
               )}
               <Button
                 type="submit"
-                className="w-full h-11 bg-slate-900 hover:bg-slate-800 text-white font-medium text-sm rounded-lg transition-colors"
+                className="w-full h-11 bg-primary hover:bg-primary/80 text-white font-medium text-sm rounded-lg transition-colors"
                 disabled={isRegistering}
               >
                 {isRegistering ? (
@@ -261,13 +270,13 @@ export default function App() {
                   <div
                     className={`px-5 py-3.5 rounded-2xl text-[15px] whitespace-pre-wrap leading-relaxed ${
                       msg.sender === "user"
-                        ? "bg-slate-900 text-white rounded-br-sm"
+                        ? "bg-primary text-white rounded-br-sm"
                         : msg.isError
                           ? "bg-red-50 text-red-700 border border-red-100 rounded-bl-sm"
                           : "bg-white border border-slate-200 text-slate-700 rounded-bl-sm shadow-sm"
-                    }`}
+                    } [&>p]:mb-2 [&>p:last-child]:mb-0 [&_strong]:font-semibold [&_ul]:list-disc [&_ul]:pl-5 [&_li]:mb-1`}
                   >
-                    {msg.text}
+                    <ReactMarkdown>{msg.text}</ReactMarkdown>
                   </div>
                 </div>
               ))}
@@ -303,7 +312,7 @@ export default function App() {
             <Button
               type="submit"
               disabled={!input.trim() || isTyping}
-              className="rounded-xl bg-slate-900 hover:bg-slate-800 shrink-0 h-12 px-6 font-medium text-sm transition-colors disabled:opacity-50"
+              className="rounded-xl bg-primary hover:bg-primary/80 shrink-0 h-12 px-6 font-medium text-sm transition-colors disabled:opacity-50"
             >
               Send
             </Button>
