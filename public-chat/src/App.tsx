@@ -18,7 +18,7 @@ type Message = {
   isError?: boolean;
 };
 
-const CHATBOT_URL = "http://localhost:8001/chat";
+const CHATBOT_URL = import.meta.env.VITE_CHATBOT_URL || "http://localhost:8001/chat";
 
 export default function App() {
   const [session, setSession] = useState<{

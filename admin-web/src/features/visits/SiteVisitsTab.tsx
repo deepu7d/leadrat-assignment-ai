@@ -62,8 +62,8 @@ export function SiteVisitsTab() {
             className="w-full sm:w-64 h-9 bg-slate-50 border-slate-200 text-sm"
             onKeyDown={(e) => e.key === 'Enter' && applyFilters()}
           />
-          <Select value={statusInput} onValueChange={setStatusInput}>
-            <SelectTrigger className="w-full sm:w-36 h-9 bg-slate-50 border-slate-200 text-sm">
+          <Select value={statusInput} onValueChange={(v) => setStatusInput(v || '')}>
+            <SelectTrigger className="w-full sm:w-[160px] h-9 bg-slate-50 border-slate-200 text-sm">
               <SelectValue placeholder="Status" />
             </SelectTrigger>
             <SelectContent>

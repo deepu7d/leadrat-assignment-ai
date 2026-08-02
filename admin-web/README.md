@@ -1,32 +1,28 @@
-# React + TypeScript + Vite
+# Homie Admin Web
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+This is the internal admin dashboard for managing leads, viewing property inventory, and tracking site visits.
 
-Currently, two official plugins are available:
+## Tech Stack
+- React 18
+- Vite
+- Tailwind CSS
+- shadcn/ui
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Environment Variables
+The application requires the following environment variables (configured via `.env` in the root of the monorepo):
+- `VITE_CRM_URL`: The URL of the CRM backend service (default: `http://localhost:8000`)
 
-## React Compiler
+## Running Locally
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+1. **Install dependencies:**
+   ```bash
+   npm install
+   ```
 
-## Expanding the Oxlint configuration
+2. **Start the dev server:**
+   ```bash
+   npm run dev
+   ```
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
-```
-
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## Running via Docker
+This service is orchestrated via the root `docker-compose.yml` file. See the main README for instructions.

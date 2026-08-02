@@ -68,7 +68,7 @@ export function PropertiesTab() {
             onKeyDown={(e) => e.key === 'Enter' && applyFilters()}
           />
           <div className="flex flex-wrap md:flex-nowrap w-full md:w-auto items-center gap-3">
-            <Select value={bhkInput} onValueChange={setBhkInput}>
+            <Select value={bhkInput} onValueChange={(v) => setBhkInput(v || '')}>
               <SelectTrigger className="w-full md:w-[130px] h-9 bg-slate-50 border-slate-200 text-sm">
                 <SelectValue placeholder="Type" />
               </SelectTrigger>
