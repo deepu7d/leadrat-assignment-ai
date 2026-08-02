@@ -49,15 +49,24 @@ async def search_properties(
     """Search the property inventory.
 
     Args:
-        query: free text, matched against name, location and description.
+        query: short, specific keywords only (e.g. "clubhouse" or "Godrej"). NEVER put the user's full sentence here. Leave empty unless searching for a specific feature or builder name.
         location: locality or city, e.g. "Whitefield" or "Pune".
         bhk: one of "1BHK", "2BHK", "3BHK".
-        price_min: minimum price in INR.
-        price_max: maximum price in INR.
+        price_min: minimum price in LAKHS (e.g., for 2 Crores pass 200). Leave empty if the user only says 'under X'.
+        price_max: maximum price in LAKHS (e.g., for 2 Crores pass 200). Leave empty if the user only says 'above X'.
         area_min: minimum saleable area in sqft.
         construction_status: "completed" for ready-to-move, or "under-construction".
         limit: how many properties to return (max 5).
     """
+    if bhk:
+        bhk = bhk.upper().replace(" ", "")
+
+    if price_min is not None:
+        price_min = price_min * 100000
+
+    if price_max is not None:
+        price_max = price_max * 100000
+
     try:
         page = await crm.search_properties(
             q=query,
@@ -88,7 +97,7 @@ async def create_lead(
     email: str | None = None,
     notes: str | None = None,
 ) -> dict:
-    """Create the lead in the CRM. Call this once, as soon as you have the
+    """Create the lead in the CRM, or return the existing lead if the phone number is already registered. Call this once, as soon as you have the
     visitor's name and phone number. Returns the lead_id you must reuse later.
 
     Args:
@@ -98,6 +107,44 @@ async def create_lead(
         notes: anything you already know about what they are looking for.
     """
     try:
+        # Check if lead already exists
+        existing_leads_page = await crm.list_leads(phone_number=phone_number)
+        if existing_leads_page and existing_leads_page.get("items"):
+            for lead in existing_leads_page["items"]:
+                # The CRM returns partial matches for phone numbers, so we check for exact match
+                if lead["phone_number"] == phone_number:
+                    # Append new notes if provided
+                    final_notes = lead.get("notes") or ""
+                    if notes:
+                        final_notes = f"{final_notes}\n{notes}".strip()
+                        await crm.update_lead(lead["id"], notes=final_notes)
+                    
+                    result = {
+                        "lead_id": lead["id"],
+                        "name": lead["name"],
+                        "status": "existing_lead",
+                        "past_notes": final_notes,
+                    }
+                    if lead.get("interested_property"):
+                        result["interested_property_name"] = lead["interested_property"].get("name")
+                    
+                    try:
+                        visits_page = await crm.list_site_visits(lead_id=lead["id"], status="SCHEDULED", sort_by="date", sort_order="asc")
+                        if visits_page and visits_page.get("items"):
+                            visits_brief = []
+                            for v in visits_page["items"]:
+                                v_brief = {"date": v["date"]}
+                                if "property" in v and v["property"]:
+                                    v_brief["property_name"] = v["property"]["name"]
+                                if "broker" in v and v["broker"]:
+                                    v_brief["broker_name"] = v["broker"]["name"]
+                                visits_brief.append(v_brief)
+                            result["upcoming_site_visits"] = visits_brief
+                    except CRMError:
+                        pass
+                    
+                    return result
+
         lead = await crm.create_lead(
             name=name,
             phone_number=phone_number,

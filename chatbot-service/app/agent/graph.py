@@ -43,6 +43,33 @@ def build_graph():
     model = _llm().bind_tools(TOOLS)
 
     async def agent(state: ChatState) -> dict:
+        # Programmatic guardrail check
+        last_msg = state["messages"][-1]
+        
+        # Build context for the guardrail to understand short responses like 'yes' or 'no'
+        context_messages = ""
+        for m in state["messages"][-3:-1]: # Get the last couple of messages before this one
+            prefix = "User: " if m.type == "human" else "Bot: "
+            context_messages += f"{prefix}{m.content}\n"
+            
+        if last_msg.type == "human":
+            guard_prompt = f"""You are a strict guardrail for a real estate chatbot.
+Evaluate if the following user message is SAFE or UNSAFE.
+- SAFE: The message is related to real estate, finding properties, booking site visits, providing availability (dates/times), casual greetings, or short conversational answers ("yes", "no").
+- UNSAFE: The message is explicitly asking about unrelated topics (e.g., writing code, math, trivia, general knowledge, other businesses).
+
+When in doubt, or if the message is just a conversational reply, ALWAYS respond with SAFE.
+Respond ONLY with the word SAFE or UNSAFE.
+
+Recent conversation context:
+{context_messages}
+
+User message to evaluate: {last_msg.content}"""
+            decision_msg = await _llm().ainvoke([{"role": "user", "content": guard_prompt}])
+            if "UNSAFE" in decision_msg.content.upper():
+                from langchain_core.messages import AIMessage
+                return {"messages": [AIMessage(content="I'm a real estate assistant. I can only help you with finding properties, booking site visits, and related inquiries. How can I help you with your property search today?")]}
+
         messages = [SystemMessage(content=system_prompt()), *state["messages"]]
         response = await model.ainvoke(messages)
         return {"messages": [response]}

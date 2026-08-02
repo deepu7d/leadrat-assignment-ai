@@ -9,7 +9,7 @@ class Settings(BaseSettings):
     app_name: str = "Chatbot Service"
 
     groq_api_key: str = ""
-    groq_model: str = "llama3-8b-8192"
+    groq_model: str = "llama-3.1-8b-instant"
     temperature: float = 0.2
 
     crm_base_url: str = "http://localhost:8000"
