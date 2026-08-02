@@ -3,7 +3,7 @@
 This is the public-facing React application where visitors can chat with the AI assistant to find properties and book site visits.
 
 ## Tech Stack
-- React 18
+- React 19
 - Vite
 - Tailwind CSS
 - shadcn/ui
