@@ -176,7 +176,7 @@ async def create_site_visit(
     session.add(obj)
 
     lead = await session.get(Lead, payload.lead_id)
-    if lead is not None and lead.status == LeadStatus.NEW:
+    if lead is not None and lead.status in (LeadStatus.NEW, LeadStatus.SITE_VISIT_CANCELLED):
         lead.status = LeadStatus.CONTACTED
 
     await session.commit()
@@ -227,6 +227,10 @@ async def update_site_visit(
         await _sync_lead_status(session, obj.lead_id, LeadStatus.SITE_VISIT_CANCELLED)
     elif data.get("status") == SiteVisitStatus.COMPLETED:
         await _sync_lead_status(session, obj.lead_id, LeadStatus.SITE_VISIT_DONE)
+    elif data.get("status") == SiteVisitStatus.SCHEDULED:
+        lead = await session.get(Lead, obj.lead_id)
+        if lead and lead.status == LeadStatus.SITE_VISIT_CANCELLED:
+            lead.status = LeadStatus.CONTACTED
 
     await session.commit()
     await session.refresh(obj)

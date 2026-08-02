@@ -82,7 +82,13 @@ export default function App() {
         }),
       });
 
-      if (!res.ok) throw new Error("Failed to start chat");
+      if (!res.ok) {
+        if (res.status === 429) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.detail || "API key limit reached. Please try again later.");
+        }
+        throw new Error("Failed to start chat");
+      }
 
       const data = await res.json();
 
@@ -124,7 +130,13 @@ export default function App() {
           session_id: session.id,
         }),
       });
-      if (!res.ok) throw new Error("Failed to send message");
+      if (!res.ok) {
+        if (res.status === 429) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.detail || "API key limit reached. Please try again later.");
+        }
+        throw new Error("Failed to send message");
+      }
 
       const data = await res.json();
       setMessages((prev) => [
@@ -136,7 +148,7 @@ export default function App() {
         ...prev,
         {
           id: Date.now().toString(),
-          text: "Sorry, I encountered an error. Please try again.",
+          text: err.message === "Failed to send message" ? "Sorry, I encountered an error. Please try again." : err.message,
           sender: "bot",
           isError: true,
         },

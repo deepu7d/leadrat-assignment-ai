@@ -57,10 +57,16 @@ async def chat(payload: ChatRequest) -> ChatResponse:
     session_id = payload.session_id or str(uuid.uuid4())
     graph = build_graph()
 
-    result = await graph.ainvoke(
-        {"messages": [HumanMessage(content=payload.message)]},
-        config={"configurable": {"thread_id": session_id}},
-    )
+    try:
+        result = await graph.ainvoke(
+            {"messages": [HumanMessage(content=payload.message)]},
+            config={"configurable": {"thread_id": session_id}},
+        )
+    except Exception as e:
+        if "429" in str(e) or "RESOURCE_EXHAUSTED" in str(e):
+            from fastapi import HTTPException
+            raise HTTPException(status_code=429, detail="API key limit reached. Please try again later.")
+        raise
 
     return ChatResponse(
         session_id=session_id,

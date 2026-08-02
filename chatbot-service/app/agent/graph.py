@@ -13,7 +13,7 @@ Things you may want to change:
 from functools import lru_cache
 
 from langchain_core.messages import SystemMessage
-from langchain_groq import ChatGroq
+from langchain_google_genai import ChatGoogleGenerativeAI
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, MessagesState, StateGraph
 from langgraph.prebuilt import ToolNode, tools_condition
@@ -27,12 +27,12 @@ class ChatState(MessagesState):
     """MessagesState gives us `messages` with the right reducer already set up."""
 
 
-def _llm() -> ChatGroq:
-    if not settings.groq_api_key:
-        raise RuntimeError("GROQ_API_KEY is not set - copy .env.example to .env and fill it in")
-    return ChatGroq(
-        model=settings.groq_model,
-        api_key=settings.groq_api_key,
+def _llm() -> ChatGoogleGenerativeAI:
+    if not settings.gemini_api_key:
+        raise RuntimeError("GEMINI_API_KEY is not set - copy .env.example to .env and fill it in")
+    return ChatGoogleGenerativeAI(
+        model=settings.gemini_model,
+        api_key=settings.gemini_api_key,
         temperature=settings.temperature,
     )
 
@@ -66,7 +66,8 @@ Recent conversation context:
 
 User message to evaluate: {last_msg.content}"""
             decision_msg = await _llm().ainvoke([{"role": "user", "content": guard_prompt}])
-            if "UNSAFE" in decision_msg.content.upper():
+            content_str = str(decision_msg.content)
+            if "UNSAFE" in content_str.upper():
                 from langchain_core.messages import AIMessage
                 return {"messages": [AIMessage(content="I'm a real estate assistant. I can only help you with finding properties, booking site visits, and related inquiries. How can I help you with your property search today?")]}
 
